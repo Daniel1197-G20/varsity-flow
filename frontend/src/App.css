@@ -3,54 +3,58 @@
   min-height: 100vh;
 }
 
-/* ---------- Sidebar ---------- */
+/* ---------- Glassmorphism Sidebar ---------- */
 .sidebar {
-  width: 250px;
+  width: 260px;
   flex-shrink: 0;
-  background: var(--card);
-  border-right: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(20px) saturate(190%);
+  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  padding: 24px 18px;
+  padding: 26px 20px;
   position: sticky;
   top: 0;
   height: 100vh;
-  box-shadow: 2px 0 12px rgba(0,0,0,0.02);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
+  z-index: 10;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 8px 18px;
+  gap: 12px;
+  padding: 0 4px 20px;
 }
 
 .brand-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--indigo), #4052B5);
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--grad-primary);
   color: #fff;
   font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 14px;
+  font-weight: 800;
+  font-size: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(45, 58, 140, 0.25);
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .brand-name {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--ink);
-  letter-spacing: -0.02em;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 22px;
+  color: #ffffff;
+  letter-spacing: -0.03em;
 }
 
 .firestore-badge-container {
-  padding: 0 4px 20px;
+  padding: 0 0 22px;
 }
 
 .firestore-pill {
@@ -58,30 +62,33 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 9px 14px;
   border-radius: var(--radius-sm);
   font-size: 12.5px;
-  font-weight: 600;
-  border: 1px solid transparent;
-  transition: all 0.2s ease;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
+  border: 1px solid transparent;
 }
 
 .firestore-pill.active {
-  background: rgba(76, 154, 106, 0.1);
-  color: #2b6e45;
-  border-color: rgba(76, 154, 106, 0.3);
+  background: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.3);
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.15);
 }
 
 .firestore-pill.local {
-  background: var(--indigo-dim);
-  color: var(--indigo);
-  border-color: rgba(45, 58, 140, 0.2);
+  background: rgba(99, 102, 241, 0.12);
+  color: #a5b4fc;
+  border-color: rgba(99, 102, 241, 0.3);
+  box-shadow: 0 0 15px rgba(99, 102, 241, 0.15);
 }
 
 .firestore-pill:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+  transform: translateY(-1.5px);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 .firestore-pill .dot {
@@ -89,17 +96,17 @@
   height: 8px;
   border-radius: 50%;
   display: inline-block;
-  margin-right: 6px;
+  margin-right: 8px;
 }
 
 .firestore-pill.active .dot {
-  background: var(--sage);
-  box-shadow: 0 0 6px var(--sage);
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
 }
 
 .firestore-pill.local .dot {
-  background: var(--marigold);
-  box-shadow: 0 0 6px var(--marigold);
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
 }
 
 .pill-text {
@@ -109,13 +116,13 @@
 
 .gear-icon {
   font-size: 12px;
-  opacity: 0.7;
+  opacity: 0.8;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
 }
 
@@ -123,44 +130,46 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 14px;
+  padding: 12px 16px;
   border-radius: var(--radius-sm);
   color: var(--ink-soft);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 14.5px;
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid transparent;
 }
 
 .nav-link:hover {
-  background: var(--parchment-dim);
-  color: var(--ink);
-  transform: translateX(2px);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  transform: translateX(3px);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .nav-link.active {
-  background: linear-gradient(135deg, var(--indigo-dim), #EBEFF9);
-  color: var(--indigo);
-  font-weight: 600;
-  box-shadow: 0 2px 6px rgba(45, 58, 140, 0.08);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(139, 92, 246, 0.2));
+  color: #ffffff;
+  font-weight: 700;
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.2), inset 0 0 12px rgba(99, 102, 241, 0.15);
 }
 
 .sidebar-footer {
-  padding: 16px 8px 4px;
-  border-top: 1px solid var(--border);
+  padding: 18px 8px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .footer-tag {
   font-size: 12px;
-  color: var(--ink-soft);
-  font-style: italic;
-  font-family: var(--font-display);
+  color: var(--ink-muted);
+  font-weight: 600;
 }
 
 /* ---------- Main content ---------- */
 .main-content {
   flex: 1;
-  padding: 36px 44px;
-  max-width: 1200px;
+  padding: 40px 48px;
+  max-width: 1240px;
   overflow-x: hidden;
 }
 
@@ -175,7 +184,7 @@
     padding: 14px 16px;
     overflow-x: auto;
   }
-  .brand { padding: 0 12px 0 0; border-right: 1px solid var(--border); margin-right: 8px; }
+  .brand { padding: 0 12px 0 0; border-right: 1px solid rgba(255,255,255,0.1); margin-right: 8px; }
   .firestore-badge-container { padding: 0 8px 0 0; }
   .firestore-pill .pill-text { display: none; }
   .nav { flex-direction: row; }
