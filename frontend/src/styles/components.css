@@ -1,0 +1,110 @@
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+
+.page-header {
+  margin-bottom: 28px;
+}
+
+.page-header h1 {
+  font-size: 30px;
+  margin-bottom: 6px;
+}
+
+.page-header p {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 14.5px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--indigo);
+  color: #fff;
+}
+.btn-primary:hover { background: #24307a; transform: translateY(-1px); }
+.btn-primary:disabled { background: #B7BCD9; cursor: not-allowed; transform: none; }
+
+.btn-marigold {
+  background: var(--marigold);
+  color: var(--ink);
+}
+.btn-marigold:hover { transform: translateY(-1px); box-shadow: var(--shadow-lift); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+}
+.btn-ghost:hover { border-color: var(--indigo); color: var(--indigo); }
+
+.btn-danger {
+  background: var(--coral-dim);
+  color: #B23A3A;
+}
+.btn-danger:hover { background: #F6C9C9; }
+
+.input, .textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14.5px;
+  background: var(--parchment);
+  color: var(--ink);
+  transition: border-color 0.15s ease;
+}
+.input:focus, .textarea:focus {
+  border-color: var(--indigo);
+  outline: none;
+}
+.textarea { resize: vertical; min-height: 100px; font-family: var(--font-body); }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 24px;
+  color: var(--ink-soft);
+}
+.empty-state h3 {
+  font-size: 19px;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-sage { background: var(--sage-dim); color: #2E7048; }
+.badge-marigold { background: var(--marigold-dim); color: #935E00; }
+.badge-indigo { background: var(--indigo-dim); color: var(--indigo); }
+.badge-coral { background: var(--coral-dim); color: #B23A3A; }
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(0,0,0,0.1);
+  border-top-color: var(--indigo);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

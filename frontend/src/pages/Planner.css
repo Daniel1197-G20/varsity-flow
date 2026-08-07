@@ -1,0 +1,51 @@
+.planner-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.streak-display { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 6px; }
+.streak-flame-lg { font-size: 30px; }
+.streak-num { font-size: 32px; color: var(--marigold); }
+
+.goal-input-row, .log-row { display: flex; align-items: center; gap: 10px; }
+.goal-input-row .input, .log-row .input { max-width: 100px; }
+.log-row { flex-wrap: wrap; }
+
+.week-chart {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 180px;
+  gap: 10px;
+  padding-top: 10px;
+}
+.week-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+.week-bar-track {
+  flex: 1;
+  width: 100%;
+  max-width: 34px;
+  display: flex;
+  align-items: flex-end;
+  background: var(--parchment-dim);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.week-bar-fill {
+  width: 100%;
+  background: var(--indigo);
+  border-radius: 8px 8px 0 0;
+  transition: height 0.4s ease;
+}
+.week-bar-fill.goal-met { background: var(--sage); }
+.week-minutes { font-size: 11px; color: var(--ink-soft); margin-top: 6px; font-family: var(--font-mono); }
+.week-day { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+
+@media (max-width: 600px) {
+  .planner-grid { grid-template-columns: 1fr; }
+}

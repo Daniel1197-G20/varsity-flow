@@ -1,0 +1,28 @@
+.doc-list { display: flex; flex-direction: column; gap: 12px; }
+.doc-card { padding: 0; overflow: hidden; }
+.doc-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  cursor: pointer;
+}
+.doc-icon { font-size: 22px; }
+.doc-info { flex: 1; min-width: 0; }
+.doc-name { font-weight: 600; font-size: 15px; }
+.doc-meta { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+.doc-chevron { color: var(--ink-soft); font-size: 11px; }
+
+.doc-expanded {
+  padding: 0 20px 20px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  padding-top: 16px;
+}
+.doc-summary p { font-size: 14px; color: var(--ink); line-height: 1.6; }
+.doc-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}

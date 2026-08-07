@@ -1,0 +1,50 @@
+.audio-visualizer {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 4px;
+}
+
+.audio-visualizer.small {
+  height: 14px;
+  gap: 2px;
+}
+
+.audio-visualizer.large {
+  height: 28px;
+  gap: 4px;
+}
+
+.audio-bar {
+  display: inline-block;
+  width: 3px;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--indigo);
+  transform-origin: bottom;
+  animation: barPulse 0.8s ease-in-out infinite alternate;
+}
+
+.audio-visualizer.small .audio-bar {
+  width: 2.5px;
+}
+
+.audio-visualizer.listening .audio-bar {
+  background: var(--coral);
+}
+
+.audio-visualizer.playing .audio-bar {
+  background: linear-gradient(180deg, var(--indigo) 0%, var(--marigold) 100%);
+}
+
+@keyframes barPulse {
+  0% {
+    height: 20%;
+    opacity: 0.4;
+  }
+  100% {
+    height: 100%;
+    opacity: 1;
+  }
+}
