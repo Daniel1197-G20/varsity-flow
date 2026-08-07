@@ -1,11 +1,18 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import Card from "../components/Card";
-import { getDocuments, saveQuiz, saveQuizResult, getQuizResults } from "../services/storage";
+import {
+  getDocuments,
+  getQuizzes,
+  getQuizzesAsync,
+  saveQuiz,
+  saveQuizResult,
+  getQuizResults,
+} from "../services/storage";
 import { generateQuiz } from "../services/api";
-import "./Quiz.css";
-
 import AudioPlayerButton from "../components/AudioPlayerButton";
+import VoiceSettingsBar from "../components/VoiceSettingsBar";
+import "./Quiz.css";
 
 export default function Quiz() {
   const location = useLocation();
@@ -15,7 +22,13 @@ export default function Quiz() {
   const [quiz, setQuiz] = useState(null);
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const [pastResults] = useState(getQuizResults());
+  const [pastResults, setPastResults] = useState(getQuizResults());
+
+  useEffect(() => {
+    getQuizzesAsync().then(() => {
+      setPastResults(getQuizResults());
+    });
+  }, []);
 
   async function handleGenerate() {
     const doc = documents.find((d) => d.id === selectedDocId);
@@ -47,6 +60,7 @@ export default function Quiz() {
     );
     saveQuizResult({ title: quiz.title, score, total: quiz.questions.length });
     setSubmitted(true);
+    setPastResults(getQuizResults());
   }
 
   const allAnswered = quiz && quiz.questions.every((_, i) => answers[i] !== undefined);
@@ -55,7 +69,7 @@ export default function Quiz() {
   if (quiz) {
     return (
       <div>
-        <button className="btn btn-ghost" style={{ marginBottom: 20 }} onClick={() => setQuiz(null)}>
+        <button className="btn btn-ghost" style={{ marginBottom: 16 }} onClick={() => setQuiz(null)}>
           ← Back
         </button>
         <div className="page-header">
@@ -66,6 +80,8 @@ export default function Quiz() {
             </p>
           )}
         </div>
+
+        <VoiceSettingsBar />
 
         <div className="quiz-list">
           {quiz.questions.map((q, i) => {
@@ -96,7 +112,7 @@ export default function Quiz() {
                   <div className="quiz-explanation">
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                       <strong>Explanation:</strong>
-                      <AudioPlayerButton text={q.explanation} id={`quiz-exp-${i}`} label="Listen to Explanation" size="small" />
+                      <AudioPlayerButton text={q.explanation} id={`quiz-exp-${i}`} label="Listen Explanation" size="small" />
                     </div>
                     <div>{q.explanation}</div>
                   </div>
@@ -107,7 +123,7 @@ export default function Quiz() {
         </div>
 
         {!submitted && (
-          <button className="btn btn-primary" style={{ marginTop: 8 }} onClick={handleSubmit} disabled={!allAnswered}>
+          <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={handleSubmit} disabled={!allAnswered}>
             Submit quiz
           </button>
         )}
@@ -118,9 +134,11 @@ export default function Quiz() {
   return (
     <div>
       <div className="page-header">
-        <h1><span className="highlight">Practice Quiz</span></h1>
-        <p>Test yourself with AI-generated questions from your notes.</p>
+        <h1><span className="highlight">Practice Quiz & Voice</span></h1>
+        <p>Test yourself with AI-generated questions synced with Cloud Firestore.</p>
       </div>
+
+      <VoiceSettingsBar />
 
       <Card style={{ marginBottom: 24 }}>
         <h3 style={{ marginBottom: 14 }}>Generate a new quiz</h3>
@@ -134,7 +152,7 @@ export default function Quiz() {
               ))}
             </select>
             <button className="btn btn-marigold" onClick={handleGenerate} disabled={generating}>
-              {generating ? <div className="spinner" /> : "Generate quiz"}
+              {generating ? <div className="spinner" /> : "⚡ Generate Quiz"}
             </button>
           </div>
         )}
@@ -142,12 +160,12 @@ export default function Quiz() {
 
       {pastResults.length > 0 && (
         <Card>
-          <h3 style={{ marginBottom: 14 }}>Past results</h3>
+          <h3 style={{ marginBottom: 14 }}>Past Quiz Results</h3>
           <div className="results-list">
-            {pastResults.slice(0, 8).map((r) => (
-              <div className="result-row" key={r.id}>
+            {pastResults.slice(0, 8).map((r, i) => (
+              <div className="result-row" key={r.id || i}>
                 <span>{r.title}</span>
-                <span className="mono-stat">{r.score}/{r.total}</span>
+                <span className="mono-stat">{r.score}/{r.total} ({Math.round((r.score / r.total) * 100)}%)</span>
               </div>
             ))}
           </div>

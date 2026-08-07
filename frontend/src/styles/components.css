@@ -4,15 +4,21 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 22px;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: 0 10px 30px rgba(27, 33, 48, 0.08);
 }
 
 .page-header {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .page-header h1 {
-  font-size: 30px;
+  font-size: 32px;
   margin-bottom: 6px;
+  letter-spacing: -0.02em;
 }
 
 .page-header p {
@@ -29,34 +35,66 @@
   border-radius: var(--radius-sm);
   font-weight: 600;
   font-size: 14.5px;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.98);
 }
 
 .btn-primary {
-  background: var(--indigo);
+  background: linear-gradient(135deg, var(--indigo), #3948AA);
   color: #fff;
+  box-shadow: 0 4px 12px rgba(45, 58, 140, 0.2);
 }
-.btn-primary:hover { background: #24307a; transform: translateY(-1px); }
-.btn-primary:disabled { background: #B7BCD9; cursor: not-allowed; transform: none; }
+.btn-primary:hover {
+  background: linear-gradient(135deg, #24307a, #324099);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(45, 58, 140, 0.3);
+}
+.btn-primary:disabled {
+  background: #B7BCD9;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
 
 .btn-marigold {
-  background: var(--marigold);
+  background: linear-gradient(135deg, var(--marigold), #E59816);
   color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(245, 166, 35, 0.25);
 }
-.btn-marigold:hover { transform: translateY(-1px); box-shadow: var(--shadow-lift); }
+.btn-marigold:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(245, 166, 35, 0.35);
+}
 
 .btn-ghost {
   background: transparent;
   color: var(--ink);
   border: 1.5px solid var(--border);
 }
-.btn-ghost:hover { border-color: var(--indigo); color: var(--indigo); }
+.btn-ghost:hover {
+  border-color: var(--indigo);
+  color: var(--indigo);
+  background: var(--indigo-dim);
+}
 
 .btn-danger {
   background: var(--coral-dim);
   color: #B23A3A;
 }
-.btn-danger:hover { background: #F6C9C9; }
+.btn-danger:hover {
+  background: #F6C9C9;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+}
 
 .input, .textarea {
   width: 100%;
@@ -66,13 +104,18 @@
   font-size: 14.5px;
   background: var(--parchment);
   color: var(--ink);
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .input:focus, .textarea:focus {
   border-color: var(--indigo);
+  box-shadow: 0 0 0 3px rgba(45, 58, 140, 0.12);
   outline: none;
 }
-.textarea { resize: vertical; min-height: 100px; font-family: var(--font-body); }
+.textarea {
+  resize: vertical;
+  min-height: 100px;
+  font-family: var(--font-body);
+}
 
 .empty-state {
   text-align: center;
@@ -89,10 +132,11 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 20px;
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .badge-sage { background: var(--sage-dim); color: #2E7048; }
 .badge-marigold { background: var(--marigold-dim); color: #935E00; }

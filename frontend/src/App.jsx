@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import "./styles/global.css";
 import "./styles/components.css";
@@ -10,6 +10,8 @@ import Flashcards from "./pages/Flashcards";
 import Quiz from "./pages/Quiz";
 import Planner from "./pages/Planner";
 import Tutor from "./pages/Tutor";
+import FirebaseModal from "./components/FirebaseModal";
+import { isUsingFirestore } from "./services/storage";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: "home", end: true },
@@ -17,7 +19,7 @@ const NAV_ITEMS = [
   { to: "/flashcards", label: "Flashcards", icon: "cards" },
   { to: "/quiz", label: "Quiz", icon: "quiz" },
   { to: "/planner", label: "Planner", icon: "calendar" },
-  { to: "/tutor", label: "AI Tutor", icon: "chat" },
+  { to: "/tutor", label: "AI Voice Tutor", icon: "chat" },
 ];
 
 function Icon({ name }) {
@@ -37,6 +39,9 @@ function Icon({ name }) {
 }
 
 export default function App() {
+  const [isFirebaseOpen, setIsFirebaseOpen] = useState(false);
+  const firestoreActive = isUsingFirestore();
+
   return (
     <BrowserRouter>
       <div className="app-shell">
@@ -46,6 +51,22 @@ export default function App() {
             <div className="brand-name">
               Varsity<span className="highlight" style={{ marginLeft: 4 }}>AI</span>
             </div>
+          </div>
+
+          {/* Firestore Status Pill */}
+          <div className="firestore-badge-container">
+            <button
+              type="button"
+              className={`firestore-pill ${firestoreActive ? "active" : "local"}`}
+              onClick={() => setIsFirebaseOpen(true)}
+              title="Configure Cloud Firestore Backend"
+            >
+              <span className="dot"></span>
+              <span className="pill-text">
+                {firestoreActive ? "🔥 Firestore Connected" : "⚡ Local Storage Mode"}
+              </span>
+              <span className="gear-icon">⚙️</span>
+            </button>
           </div>
 
           <nav className="nav">
@@ -63,13 +84,13 @@ export default function App() {
           </nav>
 
           <div className="sidebar-footer">
-            <p className="footer-tag">Study Smarter. Any Course.</p>
+            <p className="footer-tag">Study Smarter. Voice Powered.</p>
           </div>
         </aside>
 
         <main className="main-content">
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={<Dashboard onOpenFirebase={() => setIsFirebaseOpen(true)} />} />
             <Route path="/library" element={<Library />} />
             <Route path="/flashcards" element={<Flashcards />} />
             <Route path="/quiz" element={<Quiz />} />
@@ -77,6 +98,8 @@ export default function App() {
             <Route path="/tutor" element={<Tutor />} />
           </Routes>
         </main>
+
+        <FirebaseModal isOpen={isFirebaseOpen} onClose={() => setIsFirebaseOpen(false)} />
       </div>
     </BrowserRouter>
   );

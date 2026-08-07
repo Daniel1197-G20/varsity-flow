@@ -1,11 +1,16 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "../components/Card";
-import { getDocuments, saveDocument, deleteDocument } from "../services/storage";
+import {
+  getDocuments,
+  getDocumentsAsync,
+  saveDocument,
+  deleteDocument,
+} from "../services/storage";
 import { uploadDocument, generateSummary } from "../services/api";
-import "./Library.css";
-
 import AudioPlayerButton from "../components/AudioPlayerButton";
+import VoiceSettingsBar from "../components/VoiceSettingsBar";
+import "./Library.css";
 
 export default function Library() {
   const navigate = useNavigate();
@@ -15,14 +20,21 @@ export default function Library() {
   const [expandedId, setExpandedId] = useState(null);
   const [summarizingId, setSummarizingId] = useState(null);
 
+  useEffect(() => {
+    getDocumentsAsync().then((fetched) => {
+      if (fetched) setDocuments(fetched);
+    });
+  }, []);
+
   async function handleFileSelect(e) {
     const file = e.target.files[0];
     if (!file) return;
     setUploading(true);
     try {
       const extractedText = await uploadDocument(file);
-      saveDocument({ name: file.name, text: extractedText });
+      const savedDoc = saveDocument({ name: file.name, text: extractedText });
       setDocuments(getDocuments());
+      setExpandedId(savedDoc.id);
     } catch (err) {
       console.error(err);
       alert("Could not process that file. Check that the backend is running.");
@@ -36,9 +48,8 @@ export default function Library() {
     setSummarizingId(doc.id);
     try {
       const summary = await generateSummary(doc.text);
-      const updated = documents.map((d) => (d.id === doc.id ? { ...d, summary } : d));
-      setDocuments(updated);
-      localStorage.setItem("va_documents", JSON.stringify(updated));
+      const saved = saveDocument({ ...doc, summary });
+      setDocuments(getDocuments());
     } catch (err) {
       console.error(err);
       alert("Summary generation failed.");
@@ -57,22 +68,24 @@ export default function Library() {
     <div>
       <div className="page-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
         <div>
-          <h1>Your <span className="highlight">Library</span></h1>
-          <p>Every document you've uploaded, in one place.</p>
+          <h1>Your <span className="highlight">Document Library</span></h1>
+          <p>Uploaded lecture notes, PDFs, and textbook chapters synced with Cloud Firestore.</p>
         </div>
         <div>
-          <input ref={fileInputRef} type="file" accept=".pdf,.docx,.doc,image/*" style={{ display: "none" }} onChange={handleFileSelect} />
+          <input ref={fileInputRef} type="file" accept=".pdf,.docx,.doc,image/*,.txt,.md" style={{ display: "none" }} onChange={handleFileSelect} />
           <button className="btn btn-primary" onClick={() => fileInputRef.current.click()} disabled={uploading}>
-            {uploading ? <div className="spinner" /> : "+ Upload document"}
+            {uploading ? <div className="spinner" /> : "📂 Upload Document"}
           </button>
         </div>
       </div>
 
+      <VoiceSettingsBar />
+
       {documents.length === 0 ? (
         <Card>
           <div className="empty-state">
-            <h3>No documents yet</h3>
-            <p>Upload your first lecture note, PDF, or textbook chapter to get started.</p>
+            <h3>No documents uploaded yet</h3>
+            <p>Upload your first lecture note, PDF, or textbook chapter to generate summaries, flashcards, and quizzes.</p>
           </div>
         </Card>
       ) : (
@@ -83,7 +96,7 @@ export default function Library() {
                 <div className="doc-icon">📄</div>
                 <div className="doc-info">
                   <div className="doc-name">{doc.name}</div>
-                  <div className="doc-meta">{new Date(doc.createdAt).toLocaleDateString()} · {doc.text.length.toLocaleString()} characters</div>
+                  <div className="doc-meta">{new Date(doc.createdAt).toLocaleDateString()} · {doc.text ? doc.text.length.toLocaleString() : 0} characters</div>
                 </div>
                 <div className="doc-chevron">{expandedId === doc.id ? "▲" : "▼"}</div>
               </div>
@@ -93,29 +106,29 @@ export default function Library() {
                   {doc.summary ? (
                     <div className="doc-summary">
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                        <span className="badge badge-indigo">Summary</span>
+                        <span className="badge badge-indigo">AI Summary</span>
                         <AudioPlayerButton text={doc.summary} id={`doc-summary-${doc.id}`} label="Listen to Summary" size="small" />
                       </div>
                       <p>{doc.summary}</p>
                     </div>
                   ) : (
                     <button className="btn btn-ghost" onClick={() => handleSummarize(doc)} disabled={summarizingId === doc.id}>
-                      {summarizingId === doc.id ? <div className="spinner" /> : "Generate summary"}
+                      {summarizingId === doc.id ? <div className="spinner" /> : "⚡ Generate AI Summary"}
                     </button>
                   )}
 
                   <div className="doc-actions">
                     <button className="btn btn-marigold" onClick={() => navigate("/flashcards", { state: { docId: doc.id } })}>
-                      Make flashcards
+                      🎴 Flashcards
                     </button>
                     <button className="btn btn-primary" onClick={() => navigate("/quiz", { state: { docId: doc.id } })}>
-                      Generate quiz
+                      📝 Generate Quiz
                     </button>
                     <button className="btn btn-ghost" onClick={() => navigate("/tutor", { state: { docId: doc.id } })}>
-                      Ask AI Tutor
+                      🎙️ Ask AI Voice Tutor
                     </button>
                     <button className="btn btn-danger" onClick={() => handleDelete(doc.id)}>
-                      Delete
+                      🗑️ Delete
                     </button>
                   </div>
                 </div>

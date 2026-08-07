@@ -5,51 +5,117 @@
 
 /* ---------- Sidebar ---------- */
 .sidebar {
-  width: 232px;
+  width: 250px;
   flex-shrink: 0;
   background: var(--card);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: 28px 18px;
+  padding: 24px 18px;
   position: sticky;
   top: 0;
   height: 100vh;
+  box-shadow: 2px 0 12px rgba(0,0,0,0.02);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 8px 28px;
+  padding: 0 8px 18px;
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--indigo);
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--indigo), #4052B5);
   color: #fff;
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(45, 58, 140, 0.25);
 }
 
 .brand-name {
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 18px;
+  font-weight: 700;
+  font-size: 20px;
   color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.firestore-badge-container {
+  padding: 0 4px 20px;
+}
+
+.firestore-pill {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.firestore-pill.active {
+  background: rgba(76, 154, 106, 0.1);
+  color: #2b6e45;
+  border-color: rgba(76, 154, 106, 0.3);
+}
+
+.firestore-pill.local {
+  background: var(--indigo-dim);
+  color: var(--indigo);
+  border-color: rgba(45, 58, 140, 0.2);
+}
+
+.firestore-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+}
+
+.firestore-pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.firestore-pill.active .dot {
+  background: var(--sage);
+  box-shadow: 0 0 6px var(--sage);
+}
+
+.firestore-pill.local .dot {
+  background: var(--marigold);
+  box-shadow: 0 0 6px var(--marigold);
+}
+
+.pill-text {
+  flex: 1;
+  text-align: left;
+}
+
+.gear-icon {
+  font-size: 12px;
+  opacity: 0.7;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   flex: 1;
 }
 
@@ -57,23 +123,25 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 12px;
+  padding: 11px 14px;
   border-radius: var(--radius-sm);
   color: var(--ink-soft);
   font-weight: 500;
   font-size: 14.5px;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: all 0.15s ease;
 }
 
 .nav-link:hover {
   background: var(--parchment-dim);
   color: var(--ink);
+  transform: translateX(2px);
 }
 
 .nav-link.active {
-  background: var(--indigo-dim);
+  background: linear-gradient(135deg, var(--indigo-dim), #EBEFF9);
   color: var(--indigo);
   font-weight: 600;
+  box-shadow: 0 2px 6px rgba(45, 58, 140, 0.08);
 }
 
 .sidebar-footer {
@@ -92,7 +160,8 @@
 .main-content {
   flex: 1;
   padding: 36px 44px;
-  max-width: 1100px;
+  max-width: 1200px;
+  overflow-x: hidden;
 }
 
 @media (max-width: 860px) {
@@ -107,6 +176,8 @@
     overflow-x: auto;
   }
   .brand { padding: 0 12px 0 0; border-right: 1px solid var(--border); margin-right: 8px; }
+  .firestore-badge-container { padding: 0 8px 0 0; }
+  .firestore-pill .pill-text { display: none; }
   .nav { flex-direction: row; }
   .nav-link span { display: none; }
   .sidebar-footer { display: none; }

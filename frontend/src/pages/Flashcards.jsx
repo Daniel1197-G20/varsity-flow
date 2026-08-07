@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import Card from "../components/Card";
-import { getDocuments, getFlashcardSets, saveFlashcardSet, deleteFlashcardSet } from "../services/storage";
+import {
+  getDocuments,
+  getFlashcardSets,
+  getFlashcardSetsAsync,
+  saveFlashcardSet,
+  deleteFlashcardSet,
+} from "../services/storage";
 import { generateFlashcards } from "../services/api";
-import "./Flashcards.css";
-
+import { voiceEngine } from "../services/voice";
 import AudioPlayerButton from "../components/AudioPlayerButton";
 import VoiceSettingsBar from "../components/VoiceSettingsBar";
+import "./Flashcards.css";
 
 export default function Flashcards() {
   const location = useLocation();
@@ -17,6 +23,12 @@ export default function Flashcards() {
   const [activeSet, setActiveSet] = useState(null);
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+
+  useEffect(() => {
+    getFlashcardSetsAsync().then((fetched) => {
+      if (fetched) setSets(fetched);
+    });
+  }, []);
 
   async function handleGenerate() {
     const doc = documents.find((d) => d.id === selectedDocId);
@@ -39,6 +51,9 @@ export default function Flashcards() {
     setActiveSet(set);
     setCardIndex(0);
     setFlipped(false);
+    if (voiceEngine.autoPlay && set.cards?.[0]) {
+      voiceEngine.speak(set.cards[0].question, `q-init-${set.id}`);
+    }
   }
 
   function handleDelete(id, e) {
@@ -49,13 +64,37 @@ export default function Flashcards() {
     if (activeSet?.id === id) setActiveSet(null);
   }
 
-  function next() {
-    setFlipped(false);
-    setCardIndex((i) => Math.min(i + 1, activeSet.cards.length - 1));
+  function toggleFlip() {
+    const newFlipped = !flipped;
+    setFlipped(newFlipped);
+    if (voiceEngine.autoPlay && activeSet?.cards?.[cardIndex]) {
+      const textToRead = newFlipped
+        ? activeSet.cards[cardIndex].answer
+        : activeSet.cards[cardIndex].question;
+      voiceEngine.speak(textToRead, `flip-${cardIndex}`);
+    }
   }
+
+  function next() {
+    if (cardIndex < activeSet.cards.length - 1) {
+      const nextIdx = cardIndex + 1;
+      setFlipped(false);
+      setCardIndex(nextIdx);
+      if (voiceEngine.autoPlay && activeSet.cards[nextIdx]) {
+        voiceEngine.speak(activeSet.cards[nextIdx].question, `q-next-${nextIdx}`);
+      }
+    }
+  }
+
   function prev() {
-    setFlipped(false);
-    setCardIndex((i) => Math.max(i - 1, 0));
+    if (cardIndex > 0) {
+      const prevIdx = cardIndex - 1;
+      setFlipped(false);
+      setCardIndex(prevIdx);
+      if (voiceEngine.autoPlay && activeSet.cards[prevIdx]) {
+        voiceEngine.speak(activeSet.cards[prevIdx].question, `q-prev-${prevIdx}`);
+      }
+    }
   }
 
   if (activeSet) {
@@ -69,16 +108,18 @@ export default function Flashcards() {
           <AudioPlayerButton
             text={flipped ? `Answer: ${card.answer}` : `Question: ${card.question}`}
             id={`card-${activeSet.id}-${cardIndex}-${flipped ? "back" : "front"}`}
-            label={flipped ? "Read Answer" : "Read Question"}
+            label={flipped ? "🔊 Read Answer" : "🔊 Read Question"}
           />
         </div>
 
         <div className="page-header">
           <h1>{activeSet.title}</h1>
-          <p>Card {cardIndex + 1} of {activeSet.cards.length} · Tap card to flip</p>
+          <p>Card {cardIndex + 1} of {activeSet.cards.length} · Click card to flip</p>
         </div>
 
-        <div className="flip-card-wrap" onClick={() => setFlipped(!flipped)}>
+        <VoiceSettingsBar />
+
+        <div className="flip-card-wrap" onClick={toggleFlip}>
           <div className={`flip-card ${flipped ? "is-flipped" : ""}`}>
             <div className="flip-face flip-front">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
@@ -99,6 +140,7 @@ export default function Flashcards() {
 
         <div className="flip-nav">
           <button className="btn btn-ghost" onClick={prev} disabled={cardIndex === 0}>← Previous</button>
+          <span className="card-counter">{cardIndex + 1} / {activeSet.cards.length}</span>
           <button className="btn btn-primary" onClick={next} disabled={cardIndex === activeSet.cards.length - 1}>Next →</button>
         </div>
       </div>
@@ -108,14 +150,16 @@ export default function Flashcards() {
   return (
     <div>
       <div className="page-header">
-        <h1><span className="highlight">Flashcards</span></h1>
-        <p>Turn any document into a reviewable flashcard deck.</p>
+        <h1><span className="highlight">Flashcards & Voice Study</span></h1>
+        <p>Turn any study document into an audio-enabled flashcard deck with Cloud Firestore sync.</p>
       </div>
 
+      <VoiceSettingsBar />
+
       <Card style={{ marginBottom: 24 }}>
-        <h3 style={{ marginBottom: 14 }}>Generate a new set</h3>
+        <h3 style={{ marginBottom: 14 }}>Generate a new flashcard deck</h3>
         {documents.length === 0 ? (
-          <p style={{ fontSize: 14, color: "var(--ink-soft)" }}>Upload a document in your Library first.</p>
+          <p style={{ fontSize: 14, color: "var(--ink-soft)" }}>Upload a study document in your Library first.</p>
         ) : (
           <div className="generate-row">
             <select className="input" value={selectedDocId} onChange={(e) => setSelectedDocId(e.target.value)}>
@@ -124,7 +168,7 @@ export default function Flashcards() {
               ))}
             </select>
             <button className="btn btn-marigold" onClick={handleGenerate} disabled={generating}>
-              {generating ? <div className="spinner" /> : "Generate flashcards"}
+              {generating ? <div className="spinner" /> : "⚡ Generate Flashcards"}
             </button>
           </div>
         )}
@@ -133,8 +177,8 @@ export default function Flashcards() {
       {sets.length === 0 ? (
         <Card>
           <div className="empty-state">
-            <h3>No flashcard sets yet</h3>
-            <p>Generate your first set from a document above.</p>
+            <h3>No flashcard decks found</h3>
+            <p>Select a document above to generate your first AI flashcard deck.</p>
           </div>
         </Card>
       ) : (

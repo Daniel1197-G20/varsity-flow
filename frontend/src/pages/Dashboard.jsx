@@ -1,9 +1,21 @@
 import React, { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "../components/Card";
-import { getStreak, getPlanner, getDocuments, getFlashcardSets, getQuizResults, saveDocument } from "../services/storage";
+import {
+  getStreak,
+  getPlanner,
+  getDocuments,
+  getDocumentsAsync,
+  getFlashcardSets,
+  getFlashcardSetsAsync,
+  getQuizResults,
+  getQuizzesAsync,
+  saveDocument,
+  isUsingFirestore,
+} from "../services/storage";
 import { uploadDocument } from "../services/api";
 import AudioPlayerButton from "../components/AudioPlayerButton";
+import VoiceSettingsBar from "../components/VoiceSettingsBar";
 import "./Dashboard.css";
 
 function timeAgo(ts) {
@@ -16,7 +28,7 @@ function timeAgo(ts) {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-export default function Dashboard() {
+export default function Dashboard({ onOpenFirebase }) {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
@@ -25,28 +37,31 @@ export default function Dashboard() {
   const [documents, setDocuments] = useState(getDocuments());
   const [flashcardSets, setFlashcardSets] = useState(getFlashcardSets());
   const [quizResults, setQuizResults] = useState(getQuizResults());
+  const firestoreActive = isUsingFirestore();
 
   useEffect(() => {
     setStreak(getStreak());
     setPlanner(getPlanner());
-    setDocuments(getDocuments());
-    setFlashcardSets(getFlashcardSets());
-    setQuizResults(getQuizResults());
+    
+    // Fetch from Firestore async if connected
+    getDocumentsAsync().then((d) => d && setDocuments(d));
+    getFlashcardSetsAsync().then((f) => f && setFlashcardSets(f));
+    getQuizzesAsync().then(() => setQuizResults(getQuizResults()));
   }, []);
 
   const today = new Date().toISOString().slice(0, 10);
-  const todaySession = planner.sessions.find((s) => s.date === today);
+  const todaySession = planner.sessions?.find((s) => s.date === today);
   const todayMinutes = todaySession ? todaySession.minutes : 0;
-  const goalPct = Math.min(100, Math.round((todayMinutes / planner.dailyGoalMinutes) * 100));
+  const goalPct = Math.min(100, Math.round((todayMinutes / (planner.dailyGoalMinutes || 90)) * 100));
 
   const avgQuizScore = quizResults.length
     ? Math.round(quizResults.reduce((sum, r) => sum + (r.score / r.total) * 100, 0) / quizResults.length)
     : null;
 
   const recentActivity = [
-    ...documents.map((d) => ({ type: "doc", label: d.name, sub: "Uploaded", ts: d.createdAt })),
-    ...flashcardSets.map((f) => ({ type: "cards", label: f.title, sub: "Flashcards created", ts: f.createdAt })),
-    ...quizResults.map((q) => ({ type: "quiz", label: q.title, sub: `Scored ${q.score}/${q.total}`, ts: q.takenAt })),
+    ...documents.map((d) => ({ type: "doc", label: d.name, sub: "Uploaded", ts: d.createdAt || Date.now() })),
+    ...flashcardSets.map((f) => ({ type: "cards", label: f.title, sub: "Flashcards created", ts: f.createdAt || Date.now() })),
+    ...quizResults.map((q) => ({ type: "quiz", label: q.title, sub: `Scored ${q.score}/${q.total}`, ts: q.takenAt || Date.now() })),
   ]
     .sort((a, b) => b.ts - a.ts)
     .slice(0, 5);
@@ -77,39 +92,53 @@ export default function Dashboard() {
       <div className="dash-header">
         <div>
           <h1>{greeting}<span className="highlight">.</span></h1>
-          <p>Ready to make progress with AI voice & smart notes?</p>
+          <p>Study smarter with AI Voice, Firestore sync, and active recall.</p>
         </div>
-        {streak.count > 0 && (
-          <div className="streak-pill">
-            <span className="streak-flame">🔥</span>
-            <div>
-              <div className="mono-stat streak-count">{streak.count} day{streak.count !== 1 ? "s" : ""}</div>
-              <div className="streak-label">Keep it alive today</div>
+
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          {streak.count > 0 && (
+            <div className="streak-pill">
+              <span className="streak-flame">🔥</span>
+              <div>
+                <div className="mono-stat streak-count">{streak.count} day{streak.count !== 1 ? "s" : ""}</div>
+                <div className="streak-label">Keep it alive today</div>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onOpenFirebase}
+            style={{ display: "flex", alignItems: "center", gap: 6 }}
+          >
+            <span>{firestoreActive ? "🔥 Firestore Configured" : "⚙️ Config Firestore"}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Audio Voice Spotlight Card */}
+      <VoiceSettingsBar />
+
+      {/* Audio Voice Spotlight Hero Card */}
       <Card className="voice-hero-card" style={{ marginBottom: 24, background: "linear-gradient(135deg, #2D3A8C 0%, #171E4B 100%)", color: "#ffffff" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
           <div>
             <div className="badge badge-marigold" style={{ marginBottom: 8, background: "var(--marigold)", color: "#1B2130", fontWeight: 700 }}>
-              NEW FEATURE: AUDIO AI VOICE
+              FEATURE SPOTLIGHT: AUDIO VOICE & FIRESTORE
             </div>
-            <h3 style={{ color: "#ffffff", fontSize: 20, marginBottom: 6 }}>Listen to AI Responses & Practice Out Loud</h3>
+            <h3 style={{ color: "#ffffff", fontSize: 20, marginBottom: 6 }}>Listen to AI Answers & Sync Decks to Firestore</h3>
             <p style={{ color: "#D1D5F0", fontSize: 14.5, maxWidth: 520 }}>
-              Speak directly to your AI Tutor using microphone input and hear explanations, summaries, and flashcards spoken back to you in natural voice.
+              Speak directly to your AI Voice Tutor using your microphone, hear summaries out loud, and keep all your study decks saved to Cloud Firestore!
             </p>
           </div>
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
             <AudioPlayerButton
               text="Welcome to Varsity AI! Ask me any study question or listen to your lecture summaries out loud."
               id="dash-voice-demo"
-              label="Try Voice AI Demo"
+              label="🔊 Listen to AI Voice"
             />
             <button className="btn btn-marigold" onClick={() => navigate("/tutor")}>
-              Open AI Tutor →
+              Ask Voice AI →
             </button>
           </div>
         </div>
@@ -132,14 +161,14 @@ export default function Dashboard() {
 
       <Card className="goal-card">
         <div className="goal-header">
-          <h3>Today's goal</h3>
-          <span className="mono-stat">{todayMinutes}m / {planner.dailyGoalMinutes}m</span>
+          <h3>Today's study goal</h3>
+          <span className="mono-stat">{todayMinutes}m / {planner.dailyGoalMinutes || 90}m</span>
         </div>
         <div className="progress-track">
           <div className="progress-fill" style={{ width: `${goalPct}%` }} />
         </div>
         <button className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => navigate("/planner")}>
-          Log study time
+          Log study time →
         </button>
       </Card>
 
@@ -147,14 +176,14 @@ export default function Dashboard() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.docx,.doc,image/*"
+          accept=".pdf,.docx,.doc,image/*,.txt,.md"
           style={{ display: "none" }}
           onChange={handleFileSelect}
         />
         <div className="upload-icon">{uploading ? <div className="spinner" /> : "⬆"}</div>
         <div>
-          <div className="upload-title">{uploading ? "Reading your document..." : "Upload new notes"}</div>
-          <div className="upload-sub">Turn lecture PDFs into summaries, flashcards & quizzes in seconds</div>
+          <div className="upload-title">{uploading ? "Reading your document..." : "Upload new notes or PDF"}</div>
+          <div className="upload-sub">Turn lecture notes into audio summaries, flashcards & practice quizzes</div>
         </div>
       </Card>
 

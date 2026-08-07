@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Card from "../components/Card";
 import { getPlanner, logStudyTime, setDailyGoal, getStreak } from "../services/storage";
+import VoiceSettingsBar from "../components/VoiceSettingsBar";
 import "./Planner.css";
 
 function getLast7Days() {
@@ -16,7 +17,12 @@ export default function Planner() {
   const [planner, setPlanner] = useState(getPlanner());
   const [streak, setStreak] = useState(getStreak());
   const [minutesInput, setMinutesInput] = useState(25);
-  const [goalInput, setGoalInput] = useState(planner.dailyGoalMinutes);
+  const [goalInput, setGoalInput] = useState(planner.dailyGoalMinutes || 90);
+
+  useEffect(() => {
+    setPlanner(getPlanner());
+    setStreak(getStreak());
+  }, []);
 
   function handleLog() {
     const updated = logStudyTime(Number(minutesInput));
@@ -30,14 +36,16 @@ export default function Planner() {
   }
 
   const days = getLast7Days();
-  const maxMinutes = Math.max(planner.dailyGoalMinutes, ...days.map((d) => planner.sessions.find((s) => s.date === d)?.minutes || 0));
+  const maxMinutes = Math.max(planner.dailyGoalMinutes || 90, ...days.map((d) => planner.sessions?.find((s) => s.date === d)?.minutes || 0));
 
   return (
     <div>
       <div className="page-header">
-        <h1><span className="highlight">Study Planner</span></h1>
-        <p>Set goals, track sessions, and keep your streak alive.</p>
+        <h1><span className="highlight">Study Planner & Goal Tracker</span></h1>
+        <p>Set daily targets, track study sessions, and keep your streak synced with Cloud Firestore.</p>
       </div>
+
+      <VoiceSettingsBar />
 
       <div className="planner-grid">
         <Card>
@@ -47,11 +55,11 @@ export default function Planner() {
             <span className="mono-stat streak-num">{streak.count}</span>
             <span style={{ color: "var(--ink-soft)", fontSize: 14 }}>day{streak.count !== 1 ? "s" : ""}</span>
           </div>
-          <p style={{ fontSize: 13, color: "var(--ink-soft)" }}>Log study time daily to keep it going.</p>
+          <p style={{ fontSize: 13, color: "var(--ink-soft)" }}>Log study time daily to keep your momentum going.</p>
         </Card>
 
         <Card>
-          <h3 style={{ marginBottom: 12 }}>Daily goal</h3>
+          <h3 style={{ marginBottom: 12 }}>Daily target goal</h3>
           <div className="goal-input-row">
             <input
               type="number"
@@ -61,9 +69,9 @@ export default function Planner() {
               step={5}
               onChange={(e) => setGoalInput(e.target.value)}
             />
-            <span style={{ color: "var(--ink-soft)", fontSize: 14 }}>minutes</span>
+            <span style={{ color: "var(--ink-soft)", fontSize: 14 }}>minutes / day</span>
           </div>
-          <button className="btn btn-ghost" style={{ marginTop: 12 }} onClick={handleGoalSave}>Save goal</button>
+          <button className="btn btn-ghost" style={{ marginTop: 12 }} onClick={handleGoalSave}>Save goal target</button>
         </Card>
       </div>
 
@@ -79,19 +87,19 @@ export default function Planner() {
             onChange={(e) => setMinutesInput(e.target.value)}
           />
           <span style={{ color: "var(--ink-soft)", fontSize: 14 }}>minutes</span>
-          <button className="btn btn-marigold" onClick={handleLog}>Log time</button>
+          <button className="btn btn-marigold" onClick={handleLog}>+ Log session time</button>
         </div>
       </Card>
 
       <Card>
-        <h3 style={{ marginBottom: 16 }}>Last 7 days</h3>
+        <h3 style={{ marginBottom: 16 }}>Last 7 days progress</h3>
         <div className="week-chart">
           {days.map((date) => {
-            const session = planner.sessions.find((s) => s.date === date);
+            const session = planner.sessions?.find((s) => s.date === date);
             const minutes = session ? session.minutes : 0;
             const pct = maxMinutes > 0 ? (minutes / maxMinutes) * 100 : 0;
             const dayLabel = new Date(date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" });
-            const metGoal = minutes >= planner.dailyGoalMinutes;
+            const metGoal = minutes >= (planner.dailyGoalMinutes || 90);
             return (
               <div className="week-col" key={date}>
                 <div className="week-bar-track">
