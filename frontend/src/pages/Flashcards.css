@@ -1,78 +1,119 @@
-.generate-row { display: flex; gap: 12px; }
-.generate-row .input { flex: 1; }
+.generate-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.generate-row .input {
+  flex: 1;
+  min-width: 220px;
+}
 
 .set-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 16px;
 }
+
 .set-card {
   cursor: pointer;
-  background: rgba(18, 24, 38, 0.65);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-subtle);
+  transition: all var(--transition-fast);
 }
-.set-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(129, 140, 248, 0.4);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 20px rgba(99, 102, 241, 0.2);
-}
-.set-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.delete-x {
-  color: var(--ink-soft);
-  font-size: 20px;
-  line-height: 1;
-  padding: 2px 8px;
-  border-radius: 6px;
-  transition: all 0.15s ease;
-}
-.delete-x:hover { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
-.set-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; color: #ffffff; }
-.set-date { font-size: 12.5px; color: var(--ink-muted); }
 
-/* 3D Glassmorphism Flip card */
+.set-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-medium);
+  box-shadow: var(--shadow-md);
+}
+
+.set-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.delete-x {
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  transition: all var(--transition-fast);
+}
+
+.delete-x:hover {
+  background: var(--rose-subtle);
+  color: #FCA5A5;
+}
+
+.set-title {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+}
+
+.set-date {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* 3D Flip Card Container */
 .flip-card-wrap {
-  perspective: 1400px;
-  max-width: 560px;
-  margin: 0 auto 28px;
+  perspective: 1200px;
+  max-width: 580px;
+  margin: 0 auto 24px;
   cursor: pointer;
 }
+
 .flip-card {
   position: relative;
   width: 100%;
-  height: 300px;
+  height: 280px;
   transform-style: preserve-3d;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.flip-card.is-flipped { transform: rotateY(180deg); }
+
+.flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
 
 .flip-face {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
   border-radius: var(--radius-lg);
-  padding: 36px;
+  padding: 32px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(99, 102, 241, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-medium);
 }
+
 .flip-front {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.85) 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+  color: var(--text-primary);
 }
+
 .flip-back {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(15, 23, 42, 0.9) 100%);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, #0F172A 100%);
   border-color: rgba(16, 185, 129, 0.4);
   transform: rotateY(180deg);
-  color: #ffffff;
+  color: var(--text-primary);
 }
-.flip-text { font-size: 20px; font-weight: 600; line-height: 1.5; color: #ffffff; }
+
+.flip-text {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
 
 .flip-nav {
   display: flex;
@@ -84,6 +125,6 @@
 .card-counter {
   font-weight: 700;
   font-family: var(--font-mono);
-  color: var(--ink-soft);
+  color: var(--text-secondary);
   font-size: 14px;
 }

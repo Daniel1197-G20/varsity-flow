@@ -10,15 +10,21 @@ import {
 import { uploadDocument, generateSummary } from "../services/api";
 import AudioPlayerButton from "../components/AudioPlayerButton";
 import VoiceSettingsBar from "../components/VoiceSettingsBar";
+import ConfirmModal from "../components/ConfirmModal";
+import { useToast } from "../context/ToastContext";
 import "./Library.css";
 
 export default function Library() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const { addToast } = useToast();
+
   const [documents, setDocuments] = useState(getDocuments());
+  const [searchQuery, setSearchQuery] = useState("");
   const [uploading, setUploading] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
   const [summarizingId, setSummarizingId] = useState(null);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   useEffect(() => {
     getDocumentsAsync().then((fetched) => {
@@ -35,9 +41,10 @@ export default function Library() {
       const savedDoc = saveDocument({ name: file.name, text: extractedText });
       setDocuments(getDocuments());
       setExpandedId(savedDoc.id);
+      addToast(`Uploaded "${file.name}"`, "success");
     } catch (err) {
       console.error(err);
-      alert("Could not process that file. Check that the backend is running.");
+      addToast("Could not process file. Ensure backend server is running.", "error");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -48,25 +55,33 @@ export default function Library() {
     setSummarizingId(doc.id);
     try {
       const summary = await generateSummary(doc.text);
-      const saved = saveDocument({ ...doc, summary });
+      saveDocument({ ...doc, summary });
       setDocuments(getDocuments());
+      addToast("AI Summary generated successfully!", "success");
     } catch (err) {
       console.error(err);
-      alert("Summary generation failed.");
+      addToast("Summary generation failed.", "error");
     } finally {
       setSummarizingId(null);
     }
   }
 
-  function handleDelete(id) {
-    if (!confirm("Delete this document?")) return;
-    deleteDocument(id);
+  function confirmDelete() {
+    if (!deleteTargetId) return;
+    deleteDocument(deleteTargetId);
     setDocuments(getDocuments());
+    addToast("Document deleted", "info");
+    setDeleteTargetId(null);
   }
+
+  const filteredDocs = documents.filter((d) =>
+    d.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (d.summary && d.summary.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
 
   return (
     <div>
-      <div className="page-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+      <div className="page-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
         <div>
           <h1>Your <span className="highlight">Document Library</span></h1>
           <p>Uploaded lecture notes, PDFs, and textbook chapters synced with Cloud Firestore.</p>
@@ -81,16 +96,35 @@ export default function Library() {
 
       <VoiceSettingsBar />
 
-      {documents.length === 0 ? (
+      <div className="library-toolbar">
+        <div className="search-input-wrapper">
+          <span className="search-icon">🔍</span>
+          <input
+            type="text"
+            className="input search-input"
+            placeholder="Search documents by title or summary content..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {filteredDocs.length === 0 ? (
         <Card>
           <div className="empty-state">
-            <h3>No documents uploaded yet</h3>
-            <p>Upload your first lecture note, PDF, or textbook chapter to generate summaries, flashcards, and quizzes.</p>
+            <div className="empty-icon">📁</div>
+            <h3>{searchQuery ? "No matching documents found" : "No documents uploaded yet"}</h3>
+            <p>{searchQuery ? "Try clearing your search query to see all documents." : "Upload your first lecture note, PDF, or textbook chapter to generate summaries, flashcards, and quizzes."}</p>
+            {!searchQuery && (
+              <button className="btn btn-primary" onClick={() => fileInputRef.current.click()}>
+                Upload First Document
+              </button>
+            )}
           </div>
         </Card>
       ) : (
         <div className="doc-list">
-          {documents.map((doc) => (
+          {filteredDocs.map((doc) => (
             <Card key={doc.id} className="doc-card">
               <div className="doc-row" onClick={() => setExpandedId(expandedId === doc.id ? null : doc.id)}>
                 <div className="doc-icon">📄</div>
@@ -105,29 +139,29 @@ export default function Library() {
                 <div className="doc-expanded">
                   {doc.summary ? (
                     <div className="doc-summary">
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
                         <span className="badge badge-indigo">AI Summary</span>
                         <AudioPlayerButton text={doc.summary} id={`doc-summary-${doc.id}`} label="Listen to Summary" size="small" />
                       </div>
                       <p>{doc.summary}</p>
                     </div>
                   ) : (
-                    <button className="btn btn-ghost" onClick={() => handleSummarize(doc)} disabled={summarizingId === doc.id}>
+                    <button className="btn btn-ghost" style={{ marginBottom: 14 }} onClick={() => handleSummarize(doc)} disabled={summarizingId === doc.id}>
                       {summarizingId === doc.id ? <div className="spinner" /> : "⚡ Generate AI Summary"}
                     </button>
                   )}
 
                   <div className="doc-actions">
-                    <button className="btn btn-marigold" onClick={() => navigate("/flashcards", { state: { docId: doc.id } })}>
+                    <button className="btn btn-amber btn-sm" onClick={() => navigate("/flashcards", { state: { docId: doc.id } })}>
                       🎴 Flashcards
                     </button>
-                    <button className="btn btn-primary" onClick={() => navigate("/quiz", { state: { docId: doc.id } })}>
+                    <button className="btn btn-primary btn-sm" onClick={() => navigate("/quiz", { state: { docId: doc.id } })}>
                       📝 Generate Quiz
                     </button>
-                    <button className="btn btn-ghost" onClick={() => navigate("/tutor", { state: { docId: doc.id } })}>
+                    <button className="btn btn-secondary btn-sm" onClick={() => navigate("/tutor", { state: { docId: doc.id } })}>
                       🎙️ Ask AI Voice Tutor
                     </button>
-                    <button className="btn btn-danger" onClick={() => handleDelete(doc.id)}>
+                    <button className="btn btn-danger btn-sm" onClick={() => setDeleteTargetId(doc.id)}>
                       🗑️ Delete
                     </button>
                   </div>
@@ -137,6 +171,17 @@ export default function Library() {
           ))}
         </div>
       )}
+
+      {/* Styled Confirmation Modal */}
+      <ConfirmModal
+        isOpen={Boolean(deleteTargetId)}
+        title="Delete Document?"
+        message="Are you sure you want to delete this document from your library and Firestore?"
+        confirmText="Delete Document"
+        variant="danger"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 }

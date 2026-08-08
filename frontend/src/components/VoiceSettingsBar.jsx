@@ -4,7 +4,7 @@ import AudioVisualizer from "./AudioVisualizer";
 import "./VoiceSettingsBar.css";
 
 export default function VoiceSettingsBar({ compact = false }) {
-  const [voiceState, setVoiceState] = useState({
+  const [voiceState, setVoiceState] = useState(() => ({
     voices: voiceEngine.getVoices(),
     selectedVoice: voiceEngine.selectedVoice,
     rate: voiceEngine.rate,
@@ -12,7 +12,7 @@ export default function VoiceSettingsBar({ compact = false }) {
     autoPlay: voiceEngine.autoPlay,
     currentlySpeakingId: voiceEngine.currentlySpeakingId,
     isSpeaking: voiceEngine.synth?.speaking,
-  });
+  }));
 
   const [expanded, setExpanded] = useState(!compact);
 

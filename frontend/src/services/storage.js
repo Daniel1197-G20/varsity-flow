@@ -49,6 +49,13 @@ export function isUsingFirestore() {
   return isFirestoreConfigured();
 }
 
+function safeUUID() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "id_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+}
+
 // ---------------- Documents ----------------
 export function getDocuments() {
   return readLocal(KEYS.documents, []);
@@ -71,7 +78,7 @@ export async function getDocumentsAsync() {
 
 export function saveDocument(docData) {
   const docs = getDocuments();
-  const id = docData.id || crypto.randomUUID();
+  const id = docData.id || safeUUID();
   const newDoc = { ...docData, id, createdAt: docData.createdAt || Date.now() };
   const updated = [newDoc, ...docs.filter((d) => d.id !== id)];
   writeLocal(KEYS.documents, updated);
@@ -113,7 +120,7 @@ export async function getFlashcardSetsAsync() {
 
 export function saveFlashcardSet(setData) {
   const sets = getFlashcardSets();
-  const id = setData.id || crypto.randomUUID();
+  const id = setData.id || safeUUID();
   const newSet = { ...setData, id, createdAt: setData.createdAt || Date.now() };
   const updated = [newSet, ...sets.filter((s) => s.id !== id)];
   writeLocal(KEYS.flashcardSets, updated);
@@ -155,7 +162,7 @@ export async function getQuizzesAsync() {
 
 export function saveQuiz(quizData) {
   const quizzes = getQuizzes();
-  const id = quizData.id || crypto.randomUUID();
+  const id = quizData.id || safeUUID();
   const newQuiz = { ...quizData, id, createdAt: quizData.createdAt || Date.now() };
   const updated = [newQuiz, ...quizzes.filter((q) => q.id !== id)];
   writeLocal(KEYS.quizzes, updated);
@@ -173,7 +180,7 @@ export function getQuizResults() {
 
 export function saveQuizResult(result) {
   const results = getQuizResults();
-  const newResult = { ...result, id: crypto.randomUUID(), takenAt: Date.now() };
+  const newResult = { ...result, id: safeUUID(), takenAt: Date.now() };
   const updated = [newResult, ...results];
   writeLocal(KEYS.quizResults, updated);
 

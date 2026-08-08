@@ -1,6 +1,9 @@
+import { generateSpeechAudio, transcribeAudio } from "./api";
+
 /**
  * Varsity AI Voice Engine
- * Handles Web Speech API (SpeechSynthesis) Text-to-Speech & Speech Recognition
+ * Handles ElevenLabs TTS audio streaming with Web Speech API fallback,
+ * and MediaRecorder audio recording for OpenAI Whisper STT transcription.
  */
 
 class VoiceEngine {
@@ -15,18 +18,46 @@ class VoiceEngine {
     this.currentlySpeakingId = null;
     this.onStateChangeCallbacks = new Set();
 
+    // Audio player for ElevenLabs TTS
+    this.audioElement = typeof window !== 'undefined' ? new Audio() : null;
+    this.audioObjectUrl = null;
+
+    // MediaRecorder for mic input (Whisper STT)
+    this.mediaRecorder = null;
+    this.audioChunks = [];
+    this.isRecording = false;
+
     if (this.synth) {
       this.loadVoices();
       if (this.synth.onvoiceschanged !== undefined) {
         this.synth.onvoiceschanged = () => this.loadVoices();
       }
     }
+
+    if (this.audioElement) {
+      this.audioElement.onended = () => {
+        this.currentlySpeakingId = null;
+        this.cleanupAudioUrl();
+        this.notifyStateChange();
+      };
+      this.audioElement.onerror = () => {
+        this.currentlySpeakingId = null;
+        this.cleanupAudioUrl();
+        this.notifyStateChange();
+      };
+    }
   }
 
-  loadVoices() {
+  cleanupAudioUrl() {
+    if (this.audioObjectUrl) {
+      URL.revokeObjectURL(this.audioObjectUrl);
+      this.audioObjectUrl = null;
+    }
+  }
+
+  loadVoices(shouldNotify = true) {
     if (!this.synth) return [];
     this.voices = this.synth.getVoices().sort((a, b) => {
-      // Prioritize English & natural voices
       const aEng = a.lang.startsWith('en');
       const bEng = b.lang.startsWith('en');
       if (aEng && !bEng) return -1;
@@ -35,7 +66,6 @@ class VoiceEngine {
     });
 
     if (!this.selectedVoice && this.voices.length > 0) {
-      // Default to Google/Apple/Microsoft English voice if found
       const defaultVoice =
         this.voices.find((v) => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Daniel') || v.name.includes('Karen') || v.name.includes('Microsoft'))) ||
         this.voices.find((v) => v.lang.startsWith('en')) ||
@@ -43,13 +73,15 @@ class VoiceEngine {
       this.selectedVoice = defaultVoice;
     }
 
-    this.notifyStateChange();
+    if (shouldNotify) {
+      this.notifyStateChange();
+    }
     return this.voices;
   }
 
   getVoices() {
     if (this.voices.length === 0 && this.synth) {
-      this.loadVoices();
+      this.loadVoices(false);
     }
     return this.voices;
   }
@@ -64,6 +96,9 @@ class VoiceEngine {
 
   setRate(rate) {
     this.rate = parseFloat(rate);
+    if (this.audioElement) {
+      this.audioElement.playbackRate = this.rate;
+    }
     this.notifyStateChange();
   }
 
@@ -83,22 +118,24 @@ class VoiceEngine {
   }
 
   notifyStateChange() {
-    const state = {
-      voices: this.voices,
-      selectedVoice: this.selectedVoice,
-      rate: this.rate,
-      pitch: this.pitch,
-      autoPlay: this.autoPlay,
-      currentlySpeakingId: this.currentlySpeakingId,
-      isSpeaking: Boolean(this.synth?.speaking),
-      isPaused: Boolean(this.synth?.paused),
-    };
-    this.onStateChangeCallbacks.forEach((cb) => cb(state));
+    queueMicrotask(() => {
+      const state = {
+        voices: this.voices,
+        selectedVoice: this.selectedVoice,
+        rate: this.rate,
+        pitch: this.pitch,
+        autoPlay: this.autoPlay,
+        currentlySpeakingId: this.currentlySpeakingId,
+        isSpeaking: Boolean(this.currentlySpeakingId || this.synth?.speaking || (this.audioElement && !this.audioElement.paused)),
+        isPaused: Boolean(this.synth?.paused || (this.audioElement && this.audioElement.paused && this.currentlySpeakingId)),
+        isRecording: this.isRecording,
+      };
+      this.onStateChangeCallbacks.forEach((cb) => cb(state));
+    });
   }
 
   cleanTextForSpeech(text) {
     if (!text) return '';
-    // Strip markdown formatting symbols like **, ##, ``` for smooth speech output
     return text
       .replace(/```[\s\S]*?```/g, 'Code block omitted.')
       .replace(/`([^`]+)`/g, '$1')
@@ -107,69 +144,171 @@ class VoiceEngine {
       .trim();
   }
 
-  speak(text, id = 'global', onEnd = null) {
-    if (!this.synth) {
-      console.warn('Web Speech API is not supported in this browser.');
-      return;
-    }
-
-    this.stop(); // Stop any active speech before starting new speech
+  async speak(text, id = 'global', customVoiceId = null, onEnd = null) {
+    this.stop(); // Stop active speech
 
     const clean = this.cleanTextForSpeech(text);
     if (!clean) return;
 
-    const utterance = new SpeechSynthesisUtterance(clean);
-    if (this.selectedVoice) {
-      utterance.voice = this.selectedVoice;
+    this.currentlySpeakingId = id;
+    this.notifyStateChange();
+
+    // Strategy 1: Try ElevenLabs TTS via Backend
+    try {
+      const audioUrl = await generateSpeechAudio(clean, customVoiceId);
+      if (audioUrl) {
+        this.cleanupAudioUrl();
+        this.audioObjectUrl = audioUrl;
+        this.audioElement.src = audioUrl;
+        this.audioElement.playbackRate = this.rate;
+        this.audioElement.volume = this.volume;
+
+        this.audioElement.onended = () => {
+          this.currentlySpeakingId = null;
+          this.cleanupAudioUrl();
+          this.notifyStateChange();
+          if (onEnd) onEnd();
+        };
+
+        await this.audioElement.play();
+        return;
+      }
+    } catch (err) {
+      console.warn("ElevenLabs TTS endpoint notice/fallback:", err?.response?.data?.error || err.message);
     }
-    utterance.rate = this.rate;
-    utterance.pitch = this.pitch;
-    utterance.volume = this.volume;
 
-    utterance.onstart = () => {
-      this.currentlySpeakingId = id;
-      this.notifyStateChange();
-    };
+    // Strategy 2: Web Speech API Fallback
+    if (this.synth) {
+      const utterance = new SpeechSynthesisUtterance(clean);
+      if (this.selectedVoice) {
+        utterance.voice = this.selectedVoice;
+      }
+      utterance.rate = this.rate;
+      utterance.pitch = this.pitch;
+      utterance.volume = this.volume;
 
-    utterance.onend = () => {
+      utterance.onstart = () => {
+        this.currentlySpeakingId = id;
+        this.notifyStateChange();
+      };
+
+      utterance.onend = () => {
+        this.currentlySpeakingId = null;
+        this.notifyStateChange();
+        if (onEnd) onEnd();
+      };
+
+      utterance.onerror = (e) => {
+        console.error('Speech synthesis error:', e);
+        this.currentlySpeakingId = null;
+        this.notifyStateChange();
+        if (onEnd) onEnd();
+      };
+
+      this.synth.speak(utterance);
+    } else {
       this.currentlySpeakingId = null;
       this.notifyStateChange();
-      if (onEnd) onEnd();
-    };
-
-    utterance.onerror = (e) => {
-      console.error('Speech synthesis error:', e);
-      this.currentlySpeakingId = null;
-      this.notifyStateChange();
-      if (onEnd) onEnd();
-    };
-
-    this.synth.speak(utterance);
+    }
   }
 
   pause() {
+    if (this.audioElement && !this.audioElement.paused) {
+      this.audioElement.pause();
+    }
     if (this.synth && this.synth.speaking) {
       this.synth.pause();
-      this.notifyStateChange();
     }
+    this.notifyStateChange();
   }
 
   resume() {
+    if (this.audioElement && this.audioElement.paused && this.currentlySpeakingId) {
+      this.audioElement.play();
+    }
     if (this.synth && this.synth.paused) {
       this.synth.resume();
-      this.notifyStateChange();
     }
+    this.notifyStateChange();
   }
 
   stop() {
+    if (this.audioElement) {
+      this.audioElement.pause();
+      this.audioElement.currentTime = 0;
+      this.cleanupAudioUrl();
+    }
     if (this.synth) {
       this.synth.cancel();
-      this.currentlySpeakingId = null;
-      this.notifyStateChange();
     }
+    this.currentlySpeakingId = null;
+    this.notifyStateChange();
   }
 
-  // Speech Recognition (Speech to Text for microphone input)
+  // --- Microphone Recording for Whisper STT ---
+  async startRecording() {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Microphone access is not supported in this browser environment.");
+    }
+
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    this.audioChunks = [];
+
+    const options = MediaRecorder.isTypeSupported('audio/webm')
+      ? { mimeType: 'audio/webm' }
+      : {};
+
+    this.mediaRecorder = new MediaRecorder(stream, options);
+
+    this.mediaRecorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) {
+        this.audioChunks.push(event.data);
+      }
+    };
+
+    this.mediaRecorder.start();
+    this.isRecording = true;
+    this.notifyStateChange();
+  }
+
+  async stopRecordingAndTranscribe() {
+    return new Promise((resolve, reject) => {
+      if (!this.mediaRecorder) {
+        this.isRecording = false;
+        this.notifyStateChange();
+        return resolve("");
+      }
+
+      this.mediaRecorder.onstop = async () => {
+        this.isRecording = false;
+        this.notifyStateChange();
+
+        // Stop all tracks on mic stream to release mic icon in browser tab
+        if (this.mediaRecorder.stream) {
+          this.mediaRecorder.stream.getTracks().forEach((t) => t.stop());
+        }
+
+        try {
+          const mimeType = this.mediaRecorder.mimeType || 'audio/webm';
+          const audioBlob = new Blob(this.audioChunks, { type: mimeType });
+          if (audioBlob.size === 0) {
+            return resolve("");
+          }
+
+          // Transcribe audio using OpenAI Whisper API backend
+          const text = await transcribeAudio(audioBlob);
+          resolve(text || "");
+        } catch (err) {
+          console.error("Transcribe failed:", err);
+          reject(err);
+        }
+      };
+
+      this.mediaRecorder.stop();
+    });
+  }
+
+  // Speech Recognition Fallback (Browser Web Speech API)
   createRecognition(onResult, onError, onEnd) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {

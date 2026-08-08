@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { getDocuments, getTutorHistory, saveTutorMessage } from "../services/storage";
+import { getDocuments, getTutorHistory, saveTutorMessage, clearTutorHistory as clearStorageHistory } from "../services/storage";
 import { askTutor } from "../services/api";
 import { voiceEngine } from "../services/voice";
 import VoiceSettingsBar from "../components/VoiceSettingsBar";
 import AudioPlayerButton from "../components/AudioPlayerButton";
 import AudioVisualizer from "../components/AudioVisualizer";
+import ConfirmModal from "../components/ConfirmModal";
+import { useToast } from "../context/ToastContext";
 import "./Tutor.css";
 
 const SAMPLE_PROMPTS = [
@@ -17,13 +19,15 @@ const SAMPLE_PROMPTS = [
 
 export default function Tutor() {
   const location = useLocation();
+  const { addToast } = useToast();
+
   const [documents] = useState(getDocuments());
   const [selectedDocId, setSelectedDocId] = useState(location.state?.docId || "");
   const [messages, setMessages] = useState(getTutorHistory());
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [copiedIndex, setCopiedIndex] = useState(null);
+  const [isClearModalOpen, setIsClearModalOpen] = useState(false);
 
   const scrollRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -32,7 +36,6 @@ export default function Tutor() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
 
-  // Clean up speech recognition on unmount
   useEffect(() => {
     return () => {
       if (recognitionRef.current) {
@@ -59,7 +62,6 @@ export default function Tutor() {
       setMessages((m) => [...m, aiMsg]);
       saveTutorMessage(aiMsg);
 
-      // Auto-read AI response if voice autoplay is enabled
       if (voiceEngine.autoPlay) {
         voiceEngine.speak(answer, msgId);
       }
@@ -68,10 +70,11 @@ export default function Tutor() {
       const errMsg = {
         id: `ai-err-${Date.now()}`,
         role: "ai",
-        text: "Sorry, I couldn't reach the AI service. Please check that your backend is running.",
+        text: "Sorry, I couldn't reach the AI service. Please verify that your backend server is running.",
         ts: Date.now(),
       };
       setMessages((m) => [...m, errMsg]);
+      addToast("Failed to fetch response from AI tutor.", "error");
     } finally {
       setLoading(false);
     }
@@ -84,10 +87,24 @@ export default function Tutor() {
     }
   }
 
-  function toggleSpeechRecognition() {
+  async function toggleSpeechRecognition() {
     if (isListening) {
       if (recognitionRef.current) {
         recognitionRef.current.stop();
+        recognitionRef.current = null;
+      } else if (voiceEngine.isRecording) {
+        setLoading(true);
+        try {
+          const transcribedText = await voiceEngine.stopRecordingAndTranscribe();
+          if (transcribedText && transcribedText.trim()) {
+            setInput(transcribedText);
+            addToast("Transcribed audio via OpenAI Whisper!", "success");
+          }
+        } catch (err) {
+          addToast("Voice transcription failed: " + (err.response?.data?.error || err.message), "error");
+        } finally {
+          setLoading(false);
+        }
       }
       setIsListening(false);
       return;
@@ -100,8 +117,8 @@ export default function Tutor() {
           setIsListening(false);
         }
       },
-      (err) => {
-        console.error("Speech recognition error:", err);
+      async (err) => {
+        console.warn("Browser speech recognition failed/unsupported:", err);
         setIsListening(false);
       },
       () => {
@@ -109,53 +126,55 @@ export default function Tutor() {
       }
     );
 
-    if (!rec) {
-      alert("Speech recognition is not supported in this browser. Try Google Chrome or Microsoft Edge.");
-      return;
+    if (rec) {
+      recognitionRef.current = rec;
+      rec.start();
+      setIsListening(true);
+      addToast("Listening to microphone...", "info");
+    } else {
+      try {
+        await voiceEngine.startRecording();
+        setIsListening(true);
+        addToast("Recording audio... Click mic again when finished to transcribe with Whisper.", "info");
+      } catch (err) {
+        addToast("Could not access microphone: " + err.message, "error");
+      }
     }
-
-    recognitionRef.current = rec;
-    rec.start();
-    setIsListening(true);
   }
 
-  function handleCopy(text, index) {
+  function handleCopy(text) {
     navigator.clipboard.writeText(text);
-    setCopiedIndex(index);
-    setTimeout(() => setCopiedIndex(null), 2000);
+    addToast("Copied answer to clipboard!", "success");
   }
 
-  function handleClearChat() {
-    if (confirm("Clear conversation history?")) {
-      setMessages([]);
-      localStorage.removeItem("va_tutor_history");
-      voiceEngine.stop();
-    }
+  function confirmClearChat() {
+    setMessages([]);
+    clearStorageHistory();
+    voiceEngine.stop();
+    setIsClearModalOpen(false);
+    addToast("Cleared conversation history", "info");
   }
 
   return (
     <div className="tutor-page">
       <div className="page-header tutor-header-row">
         <div>
-          <h1>
-            AI <span className="highlight">Tutor & Audio Voice</span>
-          </h1>
+          <h1>AI <span className="highlight">Tutor & Audio Voice</span></h1>
           <p>Conversational study assistance with natural voice synthesis and speech input.</p>
         </div>
         {messages.length > 0 && (
-          <button className="btn btn-ghost btn-sm" onClick={handleClearChat}>
-            🗑️ Clear Chat
+          <button className="btn btn-ghost btn-sm" onClick={() => setIsClearModalOpen(true)}>
+            🗑️ Clear History
           </button>
         )}
       </div>
 
-      {/* Voice Controls Bar */}
       <VoiceSettingsBar />
 
       {documents.length > 0 && (
         <div className="tutor-context-select">
           <label>Study Context:</label>
-          <select className="input context-select" value={selectedDocId} onChange={(e) => setSelectedDocId(e.target.value)}>
+          <select className="context-select" value={selectedDocId} onChange={(e) => setSelectedDocId(e.target.value)}>
             <option value="">No document (General Knowledge)</option>
             {documents.map((d) => (
               <option key={d.id} value={d.id}>
@@ -171,7 +190,7 @@ export default function Tutor() {
           <div className="tutor-empty-card">
             <div className="empty-hero-icon">🎙️</div>
             <h3>Your Personal Voice & AI Study Companion</h3>
-            <p>Ask questions out loud or type below. Toggle <strong>Auto-read AI</strong> to hear answers spoken back to you.</p>
+            <p>Ask questions out loud or type below. Enable <strong>Auto-read AI</strong> to hear answers spoken back to you.</p>
 
             <div className="prompt-chips">
               <span className="chips-label">Try asking:</span>
@@ -188,27 +207,24 @@ export default function Tutor() {
           const msgId = m.id || `msg-${i}`;
           return (
             <div key={i} className={`tutor-bubble-row ${m.role}`}>
-              <div className="avatar-col">
-                <div className={`tutor-avatar ${m.role}`}>
-                  {m.role === "ai" ? "🤖" : "👤"}
-                </div>
+              <div className="tutor-avatar user">
+                {m.role === "ai" ? "🤖" : "👤"}
               </div>
 
               <div className="bubble-content-col">
                 <div className={`tutor-bubble ${m.role}`}>
-                  <div className="bubble-text">{m.text}</div>
+                  <div>{m.text}</div>
 
                   {m.role === "ai" && (
                     <div className="bubble-actions">
                       <AudioPlayerButton text={m.text} id={msgId} label="Listen to AI" size="small" />
-
                       <button
                         type="button"
                         className="bubble-action-btn"
-                        onClick={() => handleCopy(m.text, i)}
+                        onClick={() => handleCopy(m.text)}
                         title="Copy text"
                       >
-                        {copiedIndex === i ? "✓ Copied" : "📋 Copy"}
+                        📋 Copy
                       </button>
                     </div>
                   )}
@@ -223,9 +239,7 @@ export default function Tutor() {
 
         {loading && (
           <div className="tutor-bubble-row ai">
-            <div className="avatar-col">
-              <div className="tutor-avatar ai">🤖</div>
-            </div>
+            <div className="tutor-avatar ai">🤖</div>
             <div className="bubble-content-col">
               <div className="tutor-bubble ai loading-bubble">
                 <div className="thinking-dots">
@@ -272,6 +286,16 @@ export default function Tutor() {
           </button>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={isClearModalOpen}
+        title="Clear Chat History?"
+        message="Are you sure you want to clear all messages from this tutor conversation?"
+        confirmText="Clear History"
+        variant="danger"
+        onConfirm={confirmClearChat}
+        onCancel={() => setIsClearModalOpen(false)}
+      />
     </div>
   );
 }

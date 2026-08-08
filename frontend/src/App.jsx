@@ -12,6 +12,7 @@ import Planner from "./pages/Planner";
 import Tutor from "./pages/Tutor";
 import FirebaseModal from "./components/FirebaseModal";
 import { isUsingFirestore } from "./services/storage";
+import { ToastProvider } from "./context/ToastContext";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: "home", end: true },
@@ -32,7 +33,7 @@ function Icon({ name }) {
     chat: <path d="M4 5h17v11H9l-5 4V5z" />,
   };
   return (
-    <svg width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="19" height="19" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       {paths[name]}
     </svg>
   );
@@ -40,67 +41,99 @@ function Icon({ name }) {
 
 export default function App() {
   const [isFirebaseOpen, setIsFirebaseOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const firestoreActive = isUsingFirestore();
 
   return (
-    <BrowserRouter>
-      <div className="app-shell">
-        <aside className="sidebar">
-          <div className="brand">
-            <div className="brand-mark">VA</div>
-            <div className="brand-name">
-              Varsity<span className="highlight" style={{ marginLeft: 4 }}>AI</span>
+    <ToastProvider>
+      <BrowserRouter>
+        <div className="app-shell">
+          {/* Mobile Top Nav Bar */}
+          <header className="mobile-nav-header">
+            <div className="mobile-brand">
+              <div className="brand-mark" style={{ width: 32, height: 32, fontSize: 12 }}>VA</div>
+              <div className="brand-name" style={{ fontSize: 17 }}>
+                Varsity<span className="highlight" style={{ marginLeft: 3 }}>AI</span>
+              </div>
             </div>
-          </div>
-
-          {/* Firestore Status Pill */}
-          <div className="firestore-badge-container">
             <button
               type="button"
-              className={`firestore-pill ${firestoreActive ? "active" : "local"}`}
-              onClick={() => setIsFirebaseOpen(true)}
-              title="Configure Cloud Firestore Backend"
+              className="mobile-menu-toggle"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label="Toggle Navigation Menu"
             >
-              <span className="dot"></span>
-              <span className="pill-text">
-                {firestoreActive ? "🔥 Firestore Connected" : "⚡ Local Storage Mode"}
-              </span>
-              <span className="gear-icon">⚙️</span>
+              {mobileOpen ? "✕" : "☰"}
             </button>
-          </div>
+          </header>
 
-          <nav className="nav">
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) => "nav-link" + (isActive ? " active" : "")}
+          {/* Mobile Backdrop */}
+          {mobileOpen && (
+            <div className="sidebar-overlay" onClick={() => setMobileOpen(false)} />
+          )}
+
+          {/* Sidebar */}
+          <aside className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}>
+            <div className="brand">
+              <div className="brand-mark">VA</div>
+              <div className="brand-name">
+                Varsity<span className="highlight" style={{ marginLeft: 4 }}>AI</span>
+              </div>
+            </div>
+
+            {/* Firestore Status Pill */}
+            <div className="firestore-badge-container">
+              <button
+                type="button"
+                className={`firestore-pill ${firestoreActive ? "active" : "local"}`}
+                onClick={() => {
+                  setIsFirebaseOpen(true);
+                  setMobileOpen(false);
+                }}
+                title="Configure Cloud Firestore Backend"
               >
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-              </NavLink>
-            ))}
-          </nav>
+                <span className="dot"></span>
+                <span className="pill-text">
+                  {firestoreActive ? "Cloud Sync Active" : "Local Storage Mode"}
+                </span>
+                <span className="gear-icon">⚙️</span>
+              </button>
+            </div>
 
-          <div className="sidebar-footer">
-            <p className="footer-tag">Study Smarter. Voice Powered.</p>
-          </div>
-        </aside>
+            <nav className="nav">
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) => "nav-link" + (isActive ? " active" : "")}
+                >
+                  <Icon name={item.icon} />
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </nav>
 
-        <main className="main-content">
-          <Routes>
-            <Route path="/" element={<Dashboard onOpenFirebase={() => setIsFirebaseOpen(true)} />} />
-            <Route path="/library" element={<Library />} />
-            <Route path="/flashcards" element={<Flashcards />} />
-            <Route path="/quiz" element={<Quiz />} />
-            <Route path="/planner" element={<Planner />} />
-            <Route path="/tutor" element={<Tutor />} />
-          </Routes>
-        </main>
+            <div className="sidebar-footer">
+              <p className="footer-tag">Study Smarter. Voice Powered.</p>
+            </div>
+          </aside>
 
-        <FirebaseModal isOpen={isFirebaseOpen} onClose={() => setIsFirebaseOpen(false)} />
-      </div>
-    </BrowserRouter>
+          {/* Main Content */}
+          <main className="main-content">
+            <Routes>
+              <Route path="/" element={<Dashboard onOpenFirebase={() => setIsFirebaseOpen(true)} />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="/flashcards" element={<Flashcards />} />
+              <Route path="/quiz" element={<Quiz />} />
+              <Route path="/planner" element={<Planner />} />
+              <Route path="/tutor" element={<Tutor />} />
+            </Routes>
+          </main>
+
+          <FirebaseModal isOpen={isFirebaseOpen} onClose={() => setIsFirebaseOpen(false)} />
+        </div>
+      </BrowserRouter>
+    </ToastProvider>
   );
 }

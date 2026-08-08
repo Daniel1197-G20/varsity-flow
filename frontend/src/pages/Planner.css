@@ -2,14 +2,31 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+  margin-bottom: 24px;
 }
-.streak-display { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 8px; }
-.streak-flame-lg { font-size: 34px; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.6)); }
-.streak-num { font-size: 36px; color: #fcd34d; }
 
-.goal-input-row, .log-row { display: flex; align-items: center; gap: 12px; }
-.goal-input-row .input, .log-row .input { max-width: 110px; }
-.log-row { flex-wrap: wrap; }
+.streak-display {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+.streak-flame-lg {
+  font-size: 34px;
+}
+
+.streak-num {
+  font-size: 36px;
+  color: #FDE047;
+}
+
+.quick-log-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
 
 .week-chart {
   display: flex;
@@ -19,6 +36,7 @@
   gap: 12px;
   padding-top: 14px;
 }
+
 .week-col {
   flex: 1;
   display: flex;
@@ -26,31 +44,49 @@
   align-items: center;
   height: 100%;
 }
+
 .week-bar-track {
   flex: 1;
   width: 100%;
   max-width: 38px;
   display: flex;
   align-items: flex-end;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  background: var(--bg-surface-2);
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
 }
+
 .week-bar-fill {
   width: 100%;
-  background: var(--grad-primary);
-  border-radius: 10px 10px 0 0;
+  background: var(--primary);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   transition: height 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
 }
-.week-bar-fill.goal-met {
-  background: var(--grad-emerald);
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
-}
-.week-minutes { font-size: 11.5px; color: var(--ink-soft); margin-top: 8px; font-family: var(--font-mono); font-weight: 700; }
-.week-day { font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; font-weight: 600; }
 
-@media (max-width: 600px) {
-  .planner-grid { grid-template-columns: 1fr; }
+.week-bar-fill.goal-met {
+  background: var(--accent-emerald);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.5);
+}
+
+.week-minutes {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.week-day {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .planner-grid {
+    grid-template-columns: 1fr;
+  }
 }

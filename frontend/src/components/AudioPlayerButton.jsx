@@ -4,10 +4,10 @@ import AudioVisualizer from "./AudioVisualizer";
 import "./AudioPlayerButton.css";
 
 export default function AudioPlayerButton({ text, id, label = "Listen", size = "normal", className = "" }) {
-  const [voiceState, setVoiceState] = useState({
+  const [voiceState, setVoiceState] = useState(() => ({
     currentlySpeakingId: voiceEngine.currentlySpeakingId,
     isSpeaking: voiceEngine.synth?.speaking,
-  });
+  }));
 
   useEffect(() => {
     const unsubscribe = voiceEngine.subscribe((state) => {

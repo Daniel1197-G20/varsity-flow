@@ -73,12 +73,19 @@ if (isFirestoreConfigured()) {
 
 export { db };
 
+function safeUUID() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "id_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+}
+
 // ---------------- Firestore Helper Operations ----------------
 
 // Documents
 export async function fsSaveDocument(document) {
   if (!db) return null;
-  const docRef = doc(collection(db, "documents"), document.id || crypto.randomUUID());
+  const docRef = doc(collection(db, "documents"), document.id || safeUUID());
   const data = {
     ...document,
     id: docRef.id,
@@ -103,7 +110,7 @@ export async function fsDeleteDocument(id) {
 // Flashcard Sets
 export async function fsSaveFlashcardSet(set) {
   if (!db) return null;
-  const setRef = doc(collection(db, "flashcard_sets"), set.id || crypto.randomUUID());
+  const setRef = doc(collection(db, "flashcard_sets"), set.id || safeUUID());
   const data = {
     ...set,
     id: setRef.id,
@@ -128,7 +135,7 @@ export async function fsDeleteFlashcardSet(id) {
 // Quizzes
 export async function fsSaveQuiz(quiz) {
   if (!db) return null;
-  const quizRef = doc(collection(db, "quizzes"), quiz.id || crypto.randomUUID());
+  const quizRef = doc(collection(db, "quizzes"), quiz.id || safeUUID());
   const data = {
     ...quiz,
     id: quizRef.id,
@@ -147,7 +154,7 @@ export async function fsGetQuizzes() {
 
 export async function fsSaveQuizResult(result) {
   if (!db) return null;
-  const resRef = doc(collection(db, "quiz_results"), result.id || crypto.randomUUID());
+  const resRef = doc(collection(db, "quiz_results"), result.id || safeUUID());
   const data = {
     ...result,
     id: resRef.id,

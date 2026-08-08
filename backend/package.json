@@ -1,11 +1,12 @@
 {
   "name": "varsity-ai-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Varsity AI Express Backend with Python AI microservice integration",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node src/index.js"
+    "dev": "node src/index.js",
+    "start:python": "cd ../ai_service && ./venv/bin/python main.py"
   },
   "keywords": [],
   "author": "",
@@ -17,6 +18,8 @@
     "express": "^5.2.1",
     "mammoth": "^1.12.0",
     "multer": "^2.2.0",
-    "pdf-parse": "^2.4.5"
+    "openai": "^7.4.0",
+    "pdf-parse": "^2.4.5",
+    "pg": "^8.22.0"
   }
 }
