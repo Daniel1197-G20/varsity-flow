@@ -1,66 +1,116 @@
-# Varsity AI — Web MVP & Python AI Engine
+# Varsity AI — Voice-First AI Study Companion & Knowledge Engine
 
-AI study companion for university students: upload notes, get summaries, flashcards, quizzes, a study planner, and an AI tutor.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https.mit.org)
+[![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.109-009688.svg)](https://fastapi.tiangolo.com)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](https://www.docker.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2Bpgvector-blue.svg)](https://www.postgresql.org)
+
+**Varsity AI** is an enterprise-grade, voice-first AI study companion for students and professionals. It provides real-time document Q&A, voice-to-notes transcription via OpenAI Whisper, text-to-speech audio streaming via ElevenLabs, automated flashcards/quizzes, and a PostgreSQL-backed study tracker with freemium rate-limiting controls.
+
+---
+
+## 🏗️ Architecture & Data Flow
 
 ```
-varsity-ai/
-├── frontend/    ← React + Vite web app
-├── backend/     ← Node.js API Gateway (Express)
-└── ai_service/  ← Python AI Engine (FastAPI + Pydantic + json_repair + pypdf)
+ ┌───────────────────────────────────────────────────────────┐
+ │                   React + Vite Frontend                   │
+ │       (VoiceRecorder, AudioPlayer, Modern UI Theme)       │
+ └─────────────────────────────┬─────────────────────────────┘
+                               │ HTTP / REST / Audio Blobs
+                               v
+ ┌───────────────────────────────────────────────────────────┐
+ │            Node.js + Express API Gateway (Port 3000)      │
+ │    (Helmet Security, Rate Limiter, DB Usage Tracker)      │
+ └───────┬─────────────────────┬─────────────────────┬───────┘
+         │                     │                     │
+         v                     v                     v
+ ┌───────────────┐     ┌───────────────┐     ┌───────────────┐
+ │  OpenAI       │     │  ElevenLabs   │     │  PostgreSQL   │
+ │  Whisper STT  │     │  TTS Audio    │     │  Database     │
+ └───────────────┘     └───────────────┘     └───────────────┘
+                               │
+                               v
+ ┌───────────────────────────────────────────────────────────┐
+ │          Python FastAPI AI Microservice (Port 8000)       │
+ │   (Pydantic, json_repair, pypdf, docx, Claude 3.5 Sonnet) │
+ └───────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🔒 Resolved Vulnerabilities, Loopholes & Flaws
+## 🗄️ Database Schema & Freemium Model
 
-1. **Temporary Upload File Leaks (Resource Exhaustion DoS)**
-   - *Fixed*: Multer uploaded files were previously unlinked inside the `try` block only. Any parsing exception left temporary files in `uploads/`. Now handled in a `try...finally` block to guarantee cleanup.
-2. **Multer Unrestricted Upload Limits**
-   - *Fixed*: Added 15MB file size limits and directory validation to prevent memory exhaustion attacks.
-3. **Invalid AI Model Identifier**
-   - *Fixed*: Upgraded static `"claude-sonnet-4-6"` string to `ANTHROPIC_MODEL` environment variable (default: `claude-3-5-sonnet-20241022`).
-4. **Fragile JSON Extraction & AI Output Crashes**
-   - *Fixed*: Integrated Python `json_repair` and regex-fallback JSON cleaning to ensure AI response fences and markdown formatting never trigger `500 Internal Server Errors`.
-5. **Null / Undefined Crash Vulnerabilities**
-   - *Fixed*: Defensive input validation across all endpoints (`req.body.text`, `req.body.question`, `req.body.context`) prevents `TypeError: Cannot read properties of undefined`.
-6. **Missing Image OCR & Advanced Document Processing**
-   - *Fixed*: Created a dedicated **Python AI Microservice** using FastAPI for high-performance PDF/DOCX/Image text extraction and schema-validated AI outputs.
+The application uses PostgreSQL (with automatic fallback to local JSON storage if no database string is set):
+
+* **Users & Subscriptions (`users`)**: Tracks account tier (`free` vs `pro`), daily query usage, and automatic 24-hour limit resets.
+* **Q&A Sessions (`qa_sessions`)**: Persists question-answer history, document grounding context, and generated audio response references.
+* **Documents (`documents`)**: Stores parsed study document text extracted from PDF, DOCX, and TXT files.
+
+### Quota Enforcements
+- **Free Tier**: 5 queries / day
+- **Pro Tier**: 100 queries / day ($2.99 - $3.99/mo)
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Quickstart with Docker Compose
 
-### 1. Python AI Service Setup
+Run the full production stack (PostgreSQL + pgvector, Python AI Microservice, Express Backend, Nginx Frontend):
 
 ```bash
+# 1. Clone repository
+git clone https://github.com/Daniel1197-G20/varsity-flow.git
+cd varsity-flow
+
+# 2. Copy environment file and configure keys
+cp backend/.env.example backend/.env
+
+# 3. Launch Docker Compose
+docker-compose up --build -d
+```
+
+Access the app at:
+- **Frontend App**: `http://localhost`
+- **Node Backend API**: `http://localhost:3000`
+- **Python AI Engine Docs**: `http://localhost:8000/docs`
+
+---
+
+## 🛠️ Local Development Setup
+
+### 1. Python AI Service
+```bash
 cd ai_service
-# Activate virtual environment and run FastAPI service
 ./venv/bin/python main.py
 ```
-*The Python AI engine will run at `http://localhost:8000`.*
+*Runs at `http://127.0.0.1:8000`.*
 
-### 2. Node Backend Setup
-
+### 2. Node Backend
 ```bash
 cd backend
 npm install
 npm start
 ```
-*The Node API backend will run at `http://localhost:3000` and automatically forward requests to the Python AI engine.*
+*Runs at `http://127.0.0.1:3000`.*
 
-### 3. Frontend Setup
-
+### 3. Frontend Web App
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-*Open `http://localhost:5173` in your browser.*
+*Runs at `http://127.0.0.1:5173`.*
 
 ---
 
-## 🛠️ Technology Stack
-- **Frontend**: React, Vite, Axios, Modern UI Design
-- **Backend API**: Node.js, Express, Multer
-- **AI Microservice**: Python 3.13, FastAPI, Pydantic, `json_repair`, `pypdf`, `python-docx`, `Pillow`
-- **AI Provider**: Anthropic SDK (Claude 3.5 Sonnet)
+## 🔒 Security & Performance Features
+
+- **Resource Exhaustion Defense**: Temporary files uploaded via Multer are guaranteed to be unlinked in `finally` execution blocks.
+- **Express Security**: Protected via `helmet` HTTP header sanitization and `express-rate-limit` IP rate limiting.
+- **Robust JSON Recovery**: Python microservice integrates `json_repair` to guarantee AI output validation without 500 runtime crashes.
+- **Dual Voice Fallbacks**: ElevenLabs high-fidelity TTS automatically falls back to Web Speech API when offline or unconfigured.
+
+---
+
+## 📝 License
+Distributed under the MIT License. See `LICENSE` for details.

@@ -9,9 +9,23 @@ const OpenAI = require("openai");
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
 
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+
 const app = express();
+
+// Security headers
+app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
+
+// General API rate limiter (100 requests per 15 min per IP)
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 150,
+  message: { error: "Too many requests from this IP, please try again later." }
+});
+app.use("/api/", generalLimiter);
 
 const db = require("./db");
 
